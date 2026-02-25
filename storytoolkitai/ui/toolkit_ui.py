@@ -8348,6 +8348,86 @@ class toolkit_UI():
 
                 return False
 
+        def button_export_as_docx(self, window_id, export_file_path=None):
+            """
+            Exports the transcript as a DOCX file combining text and optional screenshots.
+            """
+
+            # get the window transcription
+            window_transcription = self.get_window_transcription(window_id)
+
+            if window_transcription is None:
+                logger.debug('No transcription found for window.')
+                return False
+
+            # get the transcription file path from the window
+            transcription_file_path = window_transcription.transcription_file_path
+
+            if transcription_file_path is None:
+                logger.debug('No transcription file path found.')
+                return False
+
+            # if we don't have a save file path, ask the user for it
+            if export_file_path is None:
+                export_file_path = filedialog.asksaveasfilename(
+                    title='Export as DOCX',
+                    initialdir=os.path.dirname(transcription_file_path),
+                    initialfile=os.path.basename(transcription_file_path)
+                    .replace('.transcription.json', '.docx'),
+                    filetypes=[('Word Document', '*.docx')],
+                    defaultextension='.docx'
+                )
+
+                if export_file_path is None or export_file_path == '':
+                    logger.debug('User canceled export as DOCX.')
+                    return False
+
+            window = self.toolkit_UI_obj.get_window_by_id(window_id)
+
+            if not window_transcription.has_segments:
+                self.toolkit_UI_obj.notify_via_messagebox(
+                    title='No segments to export',
+                    message='No segments found in this transcription.',
+                    type='warning',
+                    parent=window
+                )
+                self.toolkit_UI_obj.focus_window(window_id)
+                return False
+
+            # get the video path for screenshots if available
+            video_path = window_transcription.audio_file_path
+
+            doc_gen = self.toolkit_ops_obj.document_generator
+
+            result = doc_gen.generate_transcript_document(
+                transcription=window_transcription,
+                output_path=export_file_path,
+                include_timecodes=True,
+                include_speaker_names=True,
+                include_groups=True,
+                video_path=video_path
+            )
+
+            if result:
+                self.toolkit_UI_obj.notify_via_messagebox(
+                    title='DOCX file export',
+                    message='The document was exported successfully.',
+                    message_log='The DOCX file was exported to {}.'.format(export_file_path),
+                    type='info',
+                    parent=window
+                )
+            else:
+                self.toolkit_UI_obj.notify_via_messagebox(
+                    title='Export failed',
+                    message='Failed to export the document.\n\n'
+                            'Make sure python-docx is installed.',
+                    type='error',
+                    parent=window
+                )
+
+            self.toolkit_UI_obj.focus_window(window_id)
+            return bool(result)
+
         def button_detect_speakers(self, window_id, transcription_file_path=None, ignore_selection=False):
             """
             Detects the speakers in a given transcription

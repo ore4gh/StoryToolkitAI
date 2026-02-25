@@ -203,6 +203,7 @@ class UImenus:
         # add Export as AVID/Fusion etc. menu items, but keep them disabled until a relevant window is focused
         self.filemenu.add_command(label="Export transcript as AVID DS...", state=DISABLED)
         self.filemenu.add_command(label="Export transcript as Fusion Text...", state=DISABLED)
+        self.filemenu.add_command(label="Export transcript as DOCX...", state=DISABLED)
 
         # FILE MENU - other app related items
         self.filemenu.add_separator()
@@ -236,6 +237,12 @@ class UImenus:
                                               self.current_window_id)
                                           )
 
+                self.filemenu.entryconfig('Export transcript as DOCX...', state=NORMAL,
+                                          command=lambda:
+                                          self.toolkit_UI_obj.t_edit_obj.button_export_as_docx(
+                                              self.current_window_id)
+                                          )
+
                 transcription_file_path = \
                     self.toolkit_UI_obj.t_edit_obj.get_window_transcription(self.current_window_id) \
                         .transcription_file_path
@@ -250,6 +257,7 @@ class UImenus:
                 self.filemenu.entryconfig('Export transcript as...', state=DISABLED)
                 self.filemenu.entryconfig('Export transcript as AVID DS...', state=DISABLED)
                 self.filemenu.entryconfig('Export transcript as Fusion Text...', state=DISABLED)
+                self.filemenu.entryconfig('Export transcript as DOCX...', state=DISABLED)
                 self.filemenu.entryconfig("Show transcription in " + self.file_browser_name, state=DISABLED)
 
             if self.current_window_type =='story_editor':

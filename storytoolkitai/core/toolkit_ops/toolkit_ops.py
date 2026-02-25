@@ -36,6 +36,7 @@ import numpy as np
 from .monitor import Monitor
 from .videoanalysis import ClipIndex
 from .media import MediaItem, VideoFileClip, AudioFileClip
+from .document import DocumentGenerator
 
 
 class NLE:
@@ -157,6 +158,9 @@ class ToolkitOps:
         self._observers = {}
 
         self.processing_queue = ProcessingQueue(toolkit_ops_obj=self)
+
+        # initialize the document generator
+        self.document_generator = DocumentGenerator(toolkit_ops_obj=self)
 
         # this is used by the queue dispatcher to know which functions to call depending on the task
         # the key is the name of the task, the value is a list of functions to call for that task
