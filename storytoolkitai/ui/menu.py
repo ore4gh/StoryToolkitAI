@@ -187,6 +187,10 @@ class UImenus:
 
         self.filemenu.add_command(label="Transcribe audio files...", command=self.transcribe_audio_files)
         self.filemenu.add_command(label="Translate audio files...", command=self.translate_audio_files)
+        self.filemenu.add_separator()
+
+        self.filemenu.add_command(label="Document Composer...",
+                                  command=self.open_document_composer)
 
         # FILE MENU - export items
         self.filemenu.add_separator()
@@ -898,6 +902,9 @@ class UImenus:
 
     def translate_audio_files(self):
         self.toolkit_UI_obj.button_ingest(transcription_task='translate', video_indexing_enabled=False)
+
+    def open_document_composer(self):
+        self.toolkit_UI_obj.open_document_composer_window()
 
     @staticmethod
     def donothing():

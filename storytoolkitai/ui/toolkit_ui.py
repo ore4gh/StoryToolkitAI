@@ -14875,6 +14875,285 @@ class toolkit_UI():
 
         return
 
+    # DOCUMENT COMPOSER WINDOW
+
+    def open_document_composer_window(self, transcription_window_id=None):
+        """
+        Opens a document composer window that lets users arrange text and images,
+        then export as a DOCX file.
+        """
+
+        window_id = 'document_composer'
+
+        if self.create_or_open_window(
+            parent_element=self.root,
+            window_id=window_id,
+            title='Document Composer',
+            type='document_composer',
+            resizable=True
+        ):
+            window = self.get_window_by_id(window_id)
+            window.minsize(650, 500)
+
+            # store the list of content items for this window
+            # each item is a dict: {'type': 'text'|'image'|'heading', 'content': str, 'path': str}
+            window.content_items = []
+
+            # ---- toolbar frame at the top ----
+            toolbar = ctk.CTkFrame(window, **self.ctk_frame_transparent)
+            toolbar.grid(row=0, column=0, sticky='ew', padx=10, pady=(10, 0))
+
+            add_heading_btn = ctk.CTkButton(toolbar, text='+ Heading', width=90)
+            add_heading_btn.pack(side=tk.LEFT, padx=(0, 5))
+
+            add_text_btn = ctk.CTkButton(toolbar, text='+ Text', width=90)
+            add_text_btn.pack(side=tk.LEFT, padx=(0, 5))
+
+            add_image_btn = ctk.CTkButton(toolbar, text='+ Image', width=90)
+            add_image_btn.pack(side=tk.LEFT, padx=(0, 5))
+
+            add_transcript_btn = ctk.CTkButton(toolbar, text='+ Transcript', width=100)
+            add_transcript_btn.pack(side=tk.LEFT, padx=(0, 5))
+
+            # ---- scrollable content area ----
+            content_frame = ctk.CTkScrollableFrame(window)
+            content_frame.grid(row=1, column=0, sticky='nsew', padx=10, pady=10)
+            window.content_frame = content_frame
+
+            # ---- footer with export button ----
+            footer = ctk.CTkFrame(window)
+            footer.grid(row=2, column=0, sticky='ew')
+
+            export_btn = ctk.CTkButton(footer, text='Export as DOCX...', width=150)
+            export_btn.pack(side=tk.RIGHT, **self.ctk_footer_button_paddings)
+
+            # configure grid weights
+            window.columnconfigure(0, weight=1)
+            window.rowconfigure(1, weight=1)
+
+            # ---- internal helper functions ----
+
+            def refresh_content_list():
+                """Redraws all items in the content frame."""
+                for widget in content_frame.winfo_children():
+                    widget.destroy()
+
+                for idx, item in enumerate(window.content_items):
+                    item_frame = ctk.CTkFrame(content_frame, **self.ctk_list_item)
+                    item_frame.pack(fill='x', padx=5, pady=2)
+
+                    # item type label
+                    type_label = item['type'].upper()
+                    if item['type'] == 'image':
+                        display_text = '{}: {}'.format(
+                            type_label, os.path.basename(item.get('path', '')))
+                    elif item['type'] == 'transcript':
+                        display_text = 'TRANSCRIPT: {}'.format(
+                            item.get('name', 'transcription'))
+                    else:
+                        text_preview = item.get('content', '')
+                        if len(text_preview) > 60:
+                            text_preview = text_preview[:60] + '...'
+                        display_text = '{}: {}'.format(type_label, text_preview)
+
+                    label = ctk.CTkLabel(
+                        item_frame, text=display_text,
+                        font=self.default_font, anchor='w')
+                    label.pack(side=tk.LEFT, fill='x', expand=True, padx=5, pady=5)
+
+                    # move up button
+                    if idx > 0:
+                        up_btn = ctk.CTkButton(item_frame, text='\u25B2', width=30)
+                        up_btn.pack(side=tk.LEFT, padx=2)
+                        up_btn.bind('<Button-1>',
+                                    lambda e, i=idx: move_item(i, -1))
+
+                    # move down button
+                    if idx < len(window.content_items) - 1:
+                        down_btn = ctk.CTkButton(item_frame, text='\u25BC', width=30)
+                        down_btn.pack(side=tk.LEFT, padx=2)
+                        down_btn.bind('<Button-1>',
+                                      lambda e, i=idx: move_item(i, 1))
+
+                    # remove button
+                    remove_btn = ctk.CTkButton(item_frame, text='\u2715', width=30,
+                                               fg_color='darkred', hover_color='red')
+                    remove_btn.pack(side=tk.LEFT, padx=(2, 5))
+                    remove_btn.bind('<Button-1>',
+                                    lambda e, i=idx: remove_item(i))
+
+            def move_item(index, direction):
+                """Move an item up or down in the list."""
+                new_index = index + direction
+                if 0 <= new_index < len(window.content_items):
+                    items = window.content_items
+                    items[index], items[new_index] = items[new_index], items[index]
+                    refresh_content_list()
+
+            def remove_item(index):
+                """Remove an item from the list."""
+                if 0 <= index < len(window.content_items):
+                    window.content_items.pop(index)
+                    refresh_content_list()
+
+            def add_heading():
+                """Prompt user for heading text and add it."""
+                text = simpledialog.askstring('Add Heading', 'Enter heading text:',
+                                              parent=window)
+                if text:
+                    window.content_items.append({
+                        'type': 'heading', 'content': text
+                    })
+                    refresh_content_list()
+
+            def add_text():
+                """Prompt user for text content and add it."""
+                text = simpledialog.askstring('Add Text', 'Enter text:',
+                                              parent=window)
+                if text:
+                    window.content_items.append({
+                        'type': 'text', 'content': text
+                    })
+                    refresh_content_list()
+
+            def add_image():
+                """Let user pick image files and add them."""
+                file_paths = filedialog.askopenfilenames(
+                    title='Select images',
+                    parent=window,
+                    filetypes=[
+                        ('Image files', '*.png *.jpg *.jpeg *.bmp *.gif *.tiff'),
+                        ('All files', '*')
+                    ]
+                )
+                if file_paths:
+                    for path in file_paths:
+                        window.content_items.append({
+                            'type': 'image', 'path': path
+                        })
+                    refresh_content_list()
+
+            def add_transcript():
+                """Let user pick a transcription JSON file and add it."""
+                file_path = filedialog.askopenfilename(
+                    title='Select transcription file',
+                    parent=window,
+                    filetypes=[
+                        ('Transcription files', '*.transcription.json'),
+                        ('All files', '*')
+                    ]
+                )
+                if file_path:
+                    window.content_items.append({
+                        'type': 'transcript',
+                        'path': file_path,
+                        'name': os.path.basename(file_path)
+                            .replace('.transcription.json', '')
+                    })
+                    refresh_content_list()
+
+            def export_document():
+                """Export all items as a DOCX document."""
+                if not window.content_items:
+                    self.notify_via_messagebox(
+                        title='Nothing to export',
+                        message='Add some content items before exporting.',
+                        type='warning', parent=window)
+                    return
+
+                export_path = filedialog.asksaveasfilename(
+                    title='Export Document',
+                    parent=window,
+                    filetypes=[('Word Document', '*.docx')],
+                    defaultextension='.docx'
+                )
+
+                if not export_path:
+                    return
+
+                doc_gen = self.toolkit_ops_obj.document_generator
+                from storytoolkitai.core.toolkit_ops.transcription import Transcription
+
+                # build the items list for generate_document_from_items
+                doc_items = []
+                for item in window.content_items:
+                    if item['type'] == 'heading':
+                        doc_items.append({
+                            'type': 'heading',
+                            'text': item['content'],
+                            'level': 1
+                        })
+                    elif item['type'] == 'text':
+                        doc_items.append({
+                            'type': 'text',
+                            'text': item['content']
+                        })
+                    elif item['type'] == 'image':
+                        doc_items.append({
+                            'type': 'image',
+                            'path': item['path'],
+                            'width_inches': 5.0
+                        })
+                    elif item['type'] == 'transcript':
+                        try:
+                            transcription = Transcription(
+                                transcription_file_path=item['path'])
+                            doc_items.append({
+                                'type': 'transcript',
+                                'transcription': transcription,
+                                'include_timecodes': True,
+                                'include_speaker_names': True
+                            })
+                        except Exception as e:
+                            logger.error(
+                                'Failed to load transcription {}: {}'
+                                .format(item['path'], e))
+
+                result = doc_gen.generate_document_from_items(
+                    items=doc_items,
+                    output_path=export_path
+                )
+
+                if result:
+                    self.notify_via_messagebox(
+                        title='Document exported',
+                        message='Document saved successfully.',
+                        message_log='Document exported to {}'.format(export_path),
+                        type='info', parent=window)
+                else:
+                    self.notify_via_messagebox(
+                        title='Export failed',
+                        message='Failed to export document.\n\n'
+                                'Make sure python-docx is installed.',
+                        type='error', parent=window)
+
+            # bind buttons to actions
+            add_heading_btn.bind('<Button-1>', lambda e: add_heading())
+            add_text_btn.bind('<Button-1>', lambda e: add_text())
+            add_image_btn.bind('<Button-1>', lambda e: add_image())
+            add_transcript_btn.bind('<Button-1>', lambda e: add_transcript())
+            export_btn.bind('<Button-1>', lambda e: export_document())
+
+            # if opened from a transcription window, pre-add that transcript
+            if transcription_window_id is not None:
+                try:
+                    t = self.t_edit_obj.get_window_transcription(
+                        transcription_window_id)
+                    if t and t.transcription_file_path:
+                        window.content_items.append({
+                            'type': 'transcript',
+                            'path': t.transcription_file_path,
+                            'name': t.name or os.path.basename(
+                                t.transcription_file_path)
+                                .replace('.transcription.json', '')
+                        })
+                        refresh_content_list()
+                except Exception:
+                    pass
+
+            self._bring_window_inside_screen(window)
+            return True
+
     def open_queue_window(self):
 
         # create a window for the Queue if one doesn't already exist
