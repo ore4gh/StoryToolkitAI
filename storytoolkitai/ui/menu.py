@@ -187,6 +187,10 @@ class UImenus:
 
         self.filemenu.add_command(label="Transcribe audio files...", command=self.transcribe_audio_files)
         self.filemenu.add_command(label="Translate audio files...", command=self.translate_audio_files)
+        self.filemenu.add_separator()
+
+        self.filemenu.add_command(label="Document Composer...",
+                                  command=self.open_document_composer)
 
         # FILE MENU - export items
         self.filemenu.add_separator()
@@ -203,6 +207,7 @@ class UImenus:
         # add Export as AVID/Fusion etc. menu items, but keep them disabled until a relevant window is focused
         self.filemenu.add_command(label="Export transcript as AVID DS...", state=DISABLED)
         self.filemenu.add_command(label="Export transcript as Fusion Text...", state=DISABLED)
+        self.filemenu.add_command(label="Export transcript as DOCX...", state=DISABLED)
 
         # FILE MENU - other app related items
         self.filemenu.add_separator()
@@ -236,6 +241,12 @@ class UImenus:
                                               self.current_window_id)
                                           )
 
+                self.filemenu.entryconfig('Export transcript as DOCX...', state=NORMAL,
+                                          command=lambda:
+                                          self.toolkit_UI_obj.t_edit_obj.button_export_as_docx(
+                                              self.current_window_id)
+                                          )
+
                 transcription_file_path = \
                     self.toolkit_UI_obj.t_edit_obj.get_window_transcription(self.current_window_id) \
                         .transcription_file_path
@@ -250,6 +261,7 @@ class UImenus:
                 self.filemenu.entryconfig('Export transcript as...', state=DISABLED)
                 self.filemenu.entryconfig('Export transcript as AVID DS...', state=DISABLED)
                 self.filemenu.entryconfig('Export transcript as Fusion Text...', state=DISABLED)
+                self.filemenu.entryconfig('Export transcript as DOCX...', state=DISABLED)
                 self.filemenu.entryconfig("Show transcription in " + self.file_browser_name, state=DISABLED)
 
             if self.current_window_type =='story_editor':
@@ -890,6 +902,9 @@ class UImenus:
 
     def translate_audio_files(self):
         self.toolkit_UI_obj.button_ingest(transcription_task='translate', video_indexing_enabled=False)
+
+    def open_document_composer(self):
+        self.toolkit_UI_obj.open_document_composer_window()
 
     @staticmethod
     def donothing():
